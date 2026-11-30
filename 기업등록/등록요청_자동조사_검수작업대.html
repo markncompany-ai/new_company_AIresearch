@@ -3,12 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>운영매니저 검수작업대 — 신규 등록요청 기업</title>
+<title>등록요청 자동조사 검수작업대</title>
 <style>
+  /* 혁신의숲 색: 민트 #00d9a6·#00c395·#009874, 남색 #1d2032 (innoforest.co.kr 스타일 기준)
+     기존 '신규 등록 기업 데이터 검수 작업대'(파란색)와 한눈에 구분되도록 상단 바를 남색으로 둔다 */
   :root{
-    --ink:#191c21; --sub:#6b7280; --line:#e5e7eb; --line2:#eef0f3; --bg:#f4f5f7; --card:#fff;
+    --ink:#1d2032; --sub:#5e6075; --line:#e3e5ee; --line2:#eef0f5; --bg:#f3f8f6; --card:#fff;
     --ok:#15803d; --okbg:#ecfdf3; --warn:#b45309; --warnbg:#fff7ed;
-    --err:#b91c1c; --errbg:#fef2f2; --accent:#2f5cff; --accentbg:#eef2ff; --accent2:#1e46e0;
+    --err:#b91c1c; --errbg:#fef2f2; --accent:#009874; --accentbg:#ecfff7; --accent2:#007a5d;
+    --brand:#00d9a6; --navy:#1d2032;
     /* 왼쪽 목록 점 전용 색 — 본문용 --warn(갈색 계열)·--err는 작은 점에서 구분이 안 돼 선명한 노랑·빨강을 따로 둔다 */
     --dot-ok:#16a34a; --dot-warn:#f5b400; --dot-err:#e5202b;
     --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
@@ -27,6 +30,15 @@
   .top .desc{color:var(--sub); font-size:12px; white-space:nowrap}
   .top .rule{margin-left:auto; font-size:11.5px; font-weight:700; color:var(--err); background:var(--errbg); border:1px solid #fecaca; border-radius:20px; padding:4px 11px; white-space:nowrap}
   .top .rule b{font-weight:800}
+  /* 남색 상단 바 + 민트 밑줄 */
+  .top{background:var(--navy); border-bottom:3px solid var(--brand)}
+  .top h1{color:#fff}
+  .top h1 .mark{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--brand);margin-right:8px;vertical-align:1px}
+  .top .desc{color:#babcd4}
+  .top #summary, .top #summary .cnt{color:#dddff7}
+  .top .rule{background:#2a2e45; border-color:#3a3f5c; color:#ffb0b0}
+  .top button{background:var(--brand); color:var(--navy); border-color:var(--brand)}
+  .top button.ghost{background:transparent; color:#dddff7; border:1px solid #5e6075}
   #summary{display:none; align-items:center; gap:10px; font-size:12px; color:var(--sub); white-space:nowrap}
   #summary.on{display:inline-flex}
   #summary .cnt{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink)}
@@ -187,8 +199,8 @@
 <script src="data.js"></script>
 <div id="gtoast" class="hidden"><span id="gtoast-msg"></span></div>
 <div class="top">
-  <h1>운영매니저 검수작업대</h1>
-  <span class="desc" id="hdesc">등록요청 기업의 조사 결과(기본정보 · 서비스/제품 · 투자이력 · 뉴스)를 검수하고 어드민에 복사</span>
+  <h1><span class="mark"></span>등록요청 <span style="color:var(--brand)">자동조사</span> 검수작업대</h1>
+  <span class="desc" id="hdesc">슬랙으로 들어온 등록요청을 Claude가 미리 조사해 둔 결과를 검수하고 어드민에 복사</span>
   <span id="summary"></span>
   <span id="ombar" style="margin-left:8px;font-size:12px"></span>
   <span class="rule">확인된 정보만 · 추측·생성 금지 · 못 찾으면 비움</span>
@@ -745,7 +757,7 @@ function sheetSignal(c, status){
 function renderOmBar(){
   var cfg=omCfg(), el=document.getElementById('ombar'); if(!el) return;
   el.innerHTML = (cfg.url&&cfg.name)
-    ? '<span style="color:#0d652d;font-weight:600">시트 연결됨 · '+esc(cfg.name)+'</span> <button class="sm ghost" onclick="omSetup()">변경</button>'
+    ? '<span style="color:var(--brand);font-weight:600">시트 연결됨 ·'+esc(cfg.name)+'</span> <button class="sm ghost" onclick="omSetup()">변경</button>'
     : '<button class="sm" onclick="omSetup()">시트 연결하기</button>';
 }
 window.omSetup=function(){
@@ -954,10 +966,10 @@ function renderDetail(){
     '<div class="reason">대표자와 SNS는 각각 확보 상태 표시 · 이름은 국문만 · ⚠ SNS는 동명이인 위험, 본인 확인 후 등록</div></div>';
 
   // 참고 소개
-  h+='<div class="field" style="border-left:3px solid #6b7fd7;background:#f4f6fd">'+
-    '<div class="fh"><span class="num" style="background:#6b7fd7;color:#fff">참고</span>'+
+  h+='<div class="field" style="border-left:3px solid #5e6075;background:#f5f6fb">'+
+    '<div class="fh"><span class="num" style="background:#5e6075;color:#fff">참고</span>'+
     '<span class="ttl">기업소개 (Claude 조사 결과)</span>'+
-    '<span class="badge" style="margin-left:8px;background:#e6ebfb;color:#4655a8">참고자료</span></div>'+
+    '<span class="badge" style="margin-left:8px;background:#dddff7;color:#1d2032">참고자료</span></div>'+
     '<div class="fval"><div style="font-size:13px;color:#3a3a3a;line-height:1.65">'+
     (c.refIntro||'<span style="color:var(--sub)">참고 소개 없음</span>')+'</div></div>'+
     '<div class="reason">수정 대상 아님 · 기업 이해용 · 아래 2·5·6번(양식소개·카테고리·키워드)이 이 내용 기반으로 생성됨</div></div>';
