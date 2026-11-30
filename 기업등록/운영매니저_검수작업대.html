@@ -190,6 +190,7 @@
   <h1>운영매니저 검수작업대</h1>
   <span class="desc" id="hdesc">등록요청 기업의 조사 결과(기본정보 · 서비스/제품 · 투자이력 · 뉴스)를 검수하고 어드민에 복사</span>
   <span id="summary"></span>
+  <span id="ombar" style="margin-left:8px;font-size:12px"></span>
   <span class="rule">확인된 정보만 · 추측·생성 금지 · 못 찾으면 비움</span>
 </div>
 <div class="wrap">
@@ -728,12 +729,42 @@ function matchQuery(c){
   if(qd && c.bizno && c.bizno.replace(/\D/g,'').indexOf(qd)>=0) return true;
   return false;
 }
+// ── 조사 결과 시트 연동 ──
+// 기업을 열면 '검수 중', 완료를 누르면 '검수 완료'를 시트에 알린다(I열 검수 · J열 담당).
+// 시트 주소는 공개 저장소에 두지 않으려고 화면에서 한 번 입력받아 이 브라우저에만 저장한다.
+var OM_KEY='om_sheet_v1';
+function omCfg(){ try{ return JSON.parse(localStorage.getItem(OM_KEY)||'{}'); }catch(e){ return {}; } }
+var SIGNALED={};
+function sheetSignal(c, status){
+  var cfg=omCfg(); if(!cfg.url||!cfg.name) return;
+  var cp=(c.cp&&c.cp!=='CP미정')?c.cp:''; if(!cp) return;
+  var key=cp+'|'+status; if(SIGNALED[key]) return; SIGNALED[key]=1;
+  fetch(cfg.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({cp:cp,status:status,owner:cfg.name})}).catch(function(){ delete SIGNALED[key]; });
+}
+function renderOmBar(){
+  var cfg=omCfg(), el=document.getElementById('ombar'); if(!el) return;
+  el.innerHTML = (cfg.url&&cfg.name)
+    ? '<span style="color:#0d652d;font-weight:600">시트 연결됨 · '+esc(cfg.name)+'</span> <button class="sm ghost" onclick="omSetup()">변경</button>'
+    : '<button class="sm" onclick="omSetup()">시트 연결하기</button>';
+}
+window.omSetup=function(){
+  var cfg=omCfg();
+  var name=prompt('담당자 이름을 입력하세요 (시트 J열에 들어갑니다)', cfg.name||''); if(name===null) return;
+  var url=prompt('조사 결과 시트의 연결 주소를 붙여넣으세요 (https://script.google.com/macros/s/.../exec)', cfg.url||''); if(url===null) return;
+  name=name.trim(); url=url.trim();
+  if(url && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){ alert('연결 주소 형식이 아닙니다. 팀에서 받은 주소를 그대로 붙여넣어 주세요.'); return; }
+  localStorage.setItem(OM_KEY, JSON.stringify({name:name,url:url})); SIGNALED={};
+  renderOmBar(); showToast(url&&name?'시트 연결을 저장했습니다':'시트 연결을 해제했습니다');
+};
+document.addEventListener('DOMContentLoaded', renderOmBar);
 // 완료 기록 삭제는 새 JSON을 불러올 때의 확인창(#load 핸들러) 한 곳에서만 — 별도 버튼은 실수 위험으로 제거 (2026-09-04)
 window.toggleDone=function(i){
   var c=companies[i]; if(!c) return;
   var k=doneKey(c);
   if(DONE[k]){ delete DONE[k]; saveDone(DONE); renderList(); renderDetail(); return; }
   DONE[k]=new Date().toISOString().slice(0,10); saveDone(DONE);
+  sheetSignal(c, '검수 완료');
   // 다음 미완료 기업으로 자동 이동 (없으면 현재 유지)
   var next=-1;
   for(var j=i+1;j<companies.length;j++){ if(!isDone(companies[j])){ next=j; break; } }
@@ -866,6 +897,7 @@ function renderDetail(){
   const c=companies[active];
   const cpVal = (c.cp && c.cp!=='CP미정') ? c.cp : '';
   const conf=confOf(c);
+  if(!isDone(c)) sheetSignal(c, '검수 중');
   // 기업 헤더 — #detail 밖 #cohead에 넣어 본문 폭 전체(양옆 꽉 차게)로 상단 고정
   var head='<div class="co-head">'+
     '<div class="nav"><button class="ghost sm" onclick="goCo(-1)" title="이전 기업">‹</button><span class="pos">'+(active+1)+' / '+companies.length+'</span><button class="ghost sm" onclick="goCo(1)" title="다음 기업">›</button></div>'+
