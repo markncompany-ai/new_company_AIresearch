@@ -751,9 +751,9 @@ function renderOmBar(){
 window.omSetup=function(){
   var cfg=omCfg();
   var name=prompt('담당자 이름을 입력하세요 (시트 J열에 들어갑니다)', cfg.name||''); if(name===null) return;
-  var url=prompt('조사 결과 시트의 연결 주소를 붙여넣으세요 (https://script.google.com/macros/s/.../exec)', cfg.url||''); if(url===null) return;
+  var url=prompt('조사 결과 시트의 연결 주소를 붙여넣으세요 (https://script.google.com/... 로 시작하고 /exec 로 끝나는 주소)', cfg.url||''); if(url===null) return;
   name=name.trim(); url=url.trim();
-  if(url && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){ alert('연결 주소 형식이 아닙니다. 팀에서 받은 주소를 그대로 붙여넣어 주세요.'); return; }
+  if(url && !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(url)){ alert('연결 주소 형식이 아닙니다. 팀에서 받은 주소를 그대로 붙여넣어 주세요.'); return; }
   localStorage.setItem(OM_KEY, JSON.stringify({name:name,url:url})); SIGNALED={};
   renderOmBar(); showToast(url&&name?'시트 연결을 저장했습니다':'시트 연결을 해제했습니다');
 };
