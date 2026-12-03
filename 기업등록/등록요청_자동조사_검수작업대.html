@@ -794,6 +794,15 @@ function matchQuery(c){
 var OM_KEY='om_sheet_v1';
 function omCfg(){ try{ return JSON.parse(localStorage.getItem(OM_KEY)||'{}'); }catch(e){ return {}; } }
 var SIGNALED={};
+var OM_URL_RE=/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/;
+function omReady(){ var c=omCfg(); return !!(c.url&&c.name); }
+// 팀이 보내 준 링크 끝의 #sheet=(연결 주소)를 이 브라우저에 저장하고 주소창에서는 지운다 — 연결 주소를 손으로 붙여넣지 않아도 되게
+(function(){
+  var m=(location.hash||'').match(/sheet=([^&]+)/); if(!m) return;
+  var url=''; try{ url=decodeURIComponent(m[1]).trim(); }catch(e){}
+  if(OM_URL_RE.test(url)){ var cfg=omCfg(); cfg.url=url; localStorage.setItem(OM_KEY, JSON.stringify(cfg)); }
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+})();
 function sheetSignal(c, status){
   var cfg=omCfg(); if(!cfg.url||!cfg.name) return;
   var cp=(c.cp&&c.cp!=='CP미정')?c.cp:''; if(!cp) return;
@@ -805,16 +814,23 @@ function renderOmBar(){
   var cfg=omCfg(), el=document.getElementById('ombar'); if(!el) return;
   el.innerHTML = (cfg.url&&cfg.name)
     ? '<span style="color:var(--brand);font-weight:600">시트 연결됨 ·'+esc(cfg.name)+'</span> <button class="sm ghost" onclick="omSetup()">변경</button>'
-    : '<button class="sm" onclick="omSetup()">시트 연결하기</button>';
+    : '<span style="color:#d64545;font-weight:600">시트 미연결 — 작업 완료를 눌러도 시트에 기록되지 않습니다</span> <button class="sm" onclick="omSetup()">시트 연결하기</button>';
 }
 window.omSetup=function(){
   var cfg=omCfg();
-  var name=prompt('담당자 이름을 입력하세요 (시트 J열에 들어갑니다)', cfg.name||''); if(name===null) return;
-  var url=prompt('조사 결과 시트의 연결 주소를 붙여넣으세요 (https://script.google.com/... 로 시작하고 /exec 로 끝나는 주소)', cfg.url||''); if(url===null) return;
-  name=name.trim(); url=url.trim();
-  if(url && !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(url)){ alert('연결 주소 형식이 아닙니다. 팀에서 받은 주소를 그대로 붙여넣어 주세요.'); return; }
+  var name=prompt('담당자 이름을 입력하세요 (시트 J열에 들어갑니다)', cfg.name||''); if(name===null) return false;
+  name=name.trim();
+  // 팀 링크로 연결 주소가 이미 저장돼 있으면 이름만 받는다
+  var url = (cfg.url && !cfg.name) ? cfg.url
+          : prompt('조사 결과 시트의 연결 주소를 붙여넣으세요 (https://script.google.com/... 로 시작하고 /exec 로 끝나는 주소)', cfg.url||'');
+  if(url===null) return false;
+  url=url.trim();
+  if(url && !OM_URL_RE.test(url)){ alert('연결 주소 형식이 아닙니다. 팀에서 받은 주소를 그대로 붙여넣어 주세요.'); return false; }
   localStorage.setItem(OM_KEY, JSON.stringify({name:name,url:url})); SIGNALED={};
   renderOmBar(); showToast(url&&name?'시트 연결을 저장했습니다':'시트 연결을 해제했습니다');
+  // 연결 전에 이미 완료를 눌렀던 기업들도 시트에 다시 알린다
+  if(url&&name && typeof companies!=='undefined') companies.forEach(function(x){ if(isDone(x)) sheetSignal(x,'검수 완료'); });
+  return !!(url&&name);
 };
 document.addEventListener('DOMContentLoaded', renderOmBar);
 // 완료 기록 삭제는 새 JSON을 불러올 때의 확인창(#load 핸들러) 한 곳에서만 — 별도 버튼은 실수 위험으로 제거 (2026-09-04)
@@ -822,6 +838,10 @@ window.toggleDone=function(i){
   var c=companies[i]; if(!c) return;
   var k=doneKey(c);
   if(DONE[k]){ delete DONE[k]; saveDone(DONE); renderList(); renderDetail(); return; }
+  // 시트에 연결돼 있지 않으면 완료 기록이 시트(I·J열)에 남지 않으므로 먼저 연결을 받는다
+  if(!omReady() && confirm('시트에 연결돼 있지 않아 완료 기록이 시트에 남지 않습니다.\n지금 연결할까요? (취소하면 이 브라우저에만 완료 표시)')){
+    if(!omSetup()) return;
+  }
   DONE[k]=new Date().toISOString().slice(0,10); saveDone(DONE);
   sheetSignal(c, '검수 완료');
   // 다음 미완료 기업으로 자동 이동 (없으면 현재 유지)
