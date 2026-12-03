@@ -232,17 +232,17 @@
         <span class="t">📥 조사 데이터 불러오기</span>
         <span class="s" id="addbar-s">JSON 파일을 열거나, Claude가 준 JSON을 붙여넣으세요 — 기업 여러 개도 한 번에</span>
         <span class="tg" style="display:inline-flex;gap:6px;align-items:center">
-          <label class="filebtn" id="addbar-open" style="display:none;background:var(--accent);color:#fff;border-color:var(--accent)">📂 새 JSON 파일 열기<input type="file" id="jsonfile2" accept=".json,application/json" multiple style="display:none"></label>
-          <button class="ghost sm" id="addbar-tg" onclick="toggleAddbar()" style="display:none">붙여넣기로 열기</button>
+          <button class="sm" id="addbar-tg" onclick="toggleAddbar()" style="display:none">📋 붙여넣기로 열기</button>
+          <label class="filebtn" id="addbar-open" style="display:none;color:var(--sub);font-weight:500">📂 새 JSON 파일 열기<input type="file" id="jsonfile2" accept=".json,application/json" multiple style="display:none"></label>
         </span>
       </div>
       <div class="body">
         <textarea id="input" placeholder='클로드코드 /company-research 결과 JSON을 여기에 그대로 붙여넣고 "불러오기"를 누르세요. (JSON 파일을 여기에 끌어다 놓아도 됩니다)'></textarea>
         <div class="r">
-          <label class="filebtn">📂 JSON 파일 열기<input type="file" id="jsonfile" accept=".json,application/json" multiple style="display:none"></label>
-          <button id="load">붙여넣은 JSON 불러오기</button>
-          <button id="clr" class="ghost sm">초기화</button>
-          <span class="hint" style="margin:0 0 0 auto">여러 파일 동시 선택 가능 · 자동으로 합쳐짐 · 새로 불러오면 기존 목록은 교체</span>
+          <button id="clr" style="background:var(--navy);color:#fff">① 초기화</button>
+          <button id="load">② 붙여넣은 JSON 불러오기</button>
+          <span class="hint" style="margin:0 0 0 auto">초기화 → JSON 붙여넣기 → 불러오기 · 새로 불러오면 기존 목록은 교체</span>
+          <label class="filebtn" style="color:var(--sub);font-weight:500">📂 JSON 파일 열기<input type="file" id="jsonfile" accept=".json,application/json" multiple style="display:none"></label>
         </div>
       </div>
     </div>
@@ -814,7 +814,7 @@ function renderOmBar(){
   var cfg=omCfg(), el=document.getElementById('ombar'); if(!el) return;
   el.innerHTML = (cfg.url&&cfg.name)
     ? '<span style="color:var(--brand);font-weight:600">시트 연결됨 ·'+esc(cfg.name)+'</span> <button class="sm ghost" onclick="omSetup()">변경</button>'
-    : '<span style="color:#d64545;font-weight:600">시트 미연결 — 작업 완료를 눌러도 시트에 기록되지 않습니다</span> <button class="sm" onclick="omSetup()">시트 연결하기</button>';
+    : '<span style="color:#ff8a8a;font-weight:600;white-space:nowrap" title="연결 전에는 작업 완료를 눌러도 시트에 기록되지 않습니다">⚠ 시트 미연결</span> <button class="sm" onclick="omSetup()">시트 연결하기</button>';
 }
 window.omSetup=function(){
   var cfg=omCfg();
@@ -901,7 +901,8 @@ window.setAddbar=function(collapsed){
   var ab=$('#addbar'), tg=$('#addbar-tg'), op=$('#addbar-open'), s=$('#addbar-s'); if(!ab) return;
   ab.className='addbar'+(collapsed?' collapsed':'');
   var has=companies.length>0;
-  if(tg){ tg.style.display=has?'inline-block':'none'; tg.textContent=collapsed?'붙여넣기로 열기':'접기'; }
+  // 붙여넣기가 주 경로라 접힌 상태에선 진한 버튼으로, 펼친 상태의 '접기'는 흐리게
+  if(tg){ tg.style.display=has?'inline-block':'none'; tg.textContent=collapsed?'📋 붙여넣기로 열기':'접기'; tg.className=collapsed?'sm':'ghost sm'; }
   if(op){ op.style.display=(has&&collapsed)?'inline-flex':'none'; }   // 접힌 상태에서도 새 파일을 바로 열 수 있게
   if(s) s.textContent = collapsed ? (companies.length+'개 기업 작업 중 — 새 JSON을 열면 이 목록이 교체됩니다 (완료 기록은 열 때 새로 시작할지 물어봄)') : 'JSON 파일을 열거나, Claude가 준 JSON을 붙여넣으세요 — 기업 여러 개도 한 번에';
 };
