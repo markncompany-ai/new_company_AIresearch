@@ -394,13 +394,40 @@ function scoreEntry(entry, tL) {
 }
 
 // 작업대용 사전 매칭: 상위 5개 반환
-function matchKeywordsDict(text){
+// 카테고리 이름 비교: 사전은 '블록체인/딥테크/AI', 작업대는 'AI/딥테크/블록체인'처럼 순서가 달라 조각 단위로 맞춘다
+function catKey(c){ return String(c||'').split('/').map(function(x){return x.trim();}).sort().join('/'); }
+var IND_CATS = ['광고/마케팅','교육','금융/보험/핀테크','게임','모빌리티/교통','물류','부동산/건설','뷰티/화장품','AI/딥테크/블록체인','소셜미디어/커뮤니티','여행/레저','유아/출산','인사/비즈니스/법률','제조/하드웨어','커머스','콘텐츠/예술','통신/보안/데이터','패션','푸드/농업','환경/에너지','홈리빙/펫','헬스케어/바이오','피트니스/스포츠','기타'].map(catKey);
+// 단어 하나만 겹쳐 엉뚱한 업종 키워드가 붙는 것을 막는다(2026-12-03, 다원: '상담'→심리상담/정신건강, '정리'→청소/설거지).
+//  - 업종 키워드: 그 기업 카테고리 안의 것만 남긴다
+//  - 업종 공통 키워드(사용자·비즈니스모델·서비스 형태·트렌드): 단어 2개 이상 겹치거나, 겹친 단어가 키워드명 조각과 같을 때만
+//  - 키워드명 자체가 글에 나오면 항상 남긴다. 카테고리가 없으면 거르지 않는다(예전 방식)
+function kwFitsCats(entry, r, tL, cats){
+  if(!cats || !cats.length) return true;
+  if(hasTerm(tL, entry.keyword)) return true;
+  var ck = catKey(entry.category);
+  if(IND_CATS.indexOf(ck) >= 0){
+    return cats.map(catKey).indexOf(ck) >= 0;
+  }
+  if(r.matched.length >= 2) return true;
+  var segs = entry.keyword.toLowerCase().split('/').map(function(x){return x.trim();});
+  return r.matched.some(function(m){ return segs.indexOf(String(m).toLowerCase().trim()) >= 0; });
+}
+function matchKeywordsDict(text, cats){
   if(!text) return [];
   var tL = text.toLowerCase();
   var results = [];
   for(var i=0;i<KD.length;i++){
     var r = scoreEntry(KD[i], tL);
-    if(r) results.push({name:KD[i].keyword, category:KD[i].category, score:r.score, matched:r.matched});
+    if(r && kwFitsCats(KD[i], r, tL, cats)) results.push({name:KD[i].keyword, category:KD[i].category, score:r.score, matched:r.matched});
+  }
+  // 다른 키워드의 이름 그 자체로만 걸린 것은 뺀다(예: 'AI'가 있으면 'ai' 한 단어로 걸린 생성형AI는 제외)
+  if(cats && cats.length){
+    var own = {};
+    results.forEach(function(x){ own[x.name.toLowerCase()] = 1; });
+    results = results.filter(function(x){
+      if(hasTerm(tL, x.name)) return true;
+      return !x.matched.every(function(m){ var ml=String(m).toLowerCase().trim(); return own[ml] && ml !== x.name.toLowerCase(); });
+    });
   }
   results.sort(function(a,b){return b.score-a.score;});
   return results.slice(0,5).map(function(r){
@@ -569,8 +596,8 @@ function lrPickColor(img, onPick){
 }
 
 // 팀원 사전매칭 로직 (matchKeywordsDict 제공) + 동의어 정규화
-function matchKeywords(text){
-  var raw = matchKeywordsDict(text);
+function matchKeywords(text, cats){
+  var raw = matchKeywordsDict(text, cats);
   // 동의어가 키워드명으로 안 잡힌 경우 대비: 이름이 KW_NAMES에 있는지 확인, 없으면 변환
   return raw.map(function(k){
     var nm = k.name;
@@ -694,7 +721,7 @@ function parse(){
       reps:reps, refIntro:refIntro, intro:intro, introEn:o.introEn||'',
       svcList:svcList, servicesNote:servicesNote, news:news, homepage:o.homepage||'', logo:o.logo||'',
       cats: (o.cats && o.cats.length)? o.cats : recommendCats(catKwSource),
-      kws: matchKeywords(catKwSource),
+      kws: matchKeywords(catKwSource, (o.cats && o.cats.length)? o.cats : recommendCats(catKwSource)),
       aiKws: o.aiKws||[],
       phone: validPhone, phoneRejected: rejectedPhone,
       email: validEmail, emailTier: emailTier, emailRejected: rejectedEmail, emailNote: emailNote,
@@ -1167,7 +1194,7 @@ function renderDetail(){
 window.upd=(i,f,v)=>{companies[i][f]=v;};
 window.updIntro=(i,v)=>{
   const c=companies[i]; c.intro=v;
-  const src=c.refIntro||v; c.kws=matchKeywords(src); c.cats=recommendCats(src);
+  const src=c.refIntro||v; c.cats=recommendCats(src); c.kws=matchKeywords(src, c.cats);
   renderList();
   // 소개글 복사는 클릭 시점에 최신 값(data-live)을 쓰므로 재렌더 불필요.
   // 참고소개가 없어 카테고리·키워드 추천이 소개글에 의존하는 경우,
