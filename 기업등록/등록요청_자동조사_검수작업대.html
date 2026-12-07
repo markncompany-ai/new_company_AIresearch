@@ -23,6 +23,9 @@
   body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
     background:var(--bg); color:var(--ink); line-height:1.55; font-size:14px; -webkit-font-smoothing:antialiased}
   ::selection{background:var(--accentbg)}
+  /* 연초록 바탕(영문 소개·입력됨 배지 등)과 입력칸은 기본 선택색(연민트)과 거의 같아 블록이 안 보인다 → 파란 선택색 */
+  .te-result::selection,.te-result *::selection,.badge::selection,.b-ok::selection,.b-ok *::selection,
+  .company .tag::selection,.donebtn::selection,input::selection,textarea::selection{background:#bfdbfe;color:#1e3a8a}
 
   /* ── 상단 바 ── */
   .top{background:var(--card); border-bottom:1px solid var(--line); height:var(--top-h); padding:0 22px; position:sticky; top:0; z-index:20;
