@@ -935,6 +935,21 @@ function field(num,title,conf,inner,reason){
     '<span class="badge b-'+conf+'" style="margin-left:8px">'+({ok:'확실',warn:'확인권장',err:'확인필요',idle:'미확보'}[conf])+'</span></div>'+
     '<div class="fval">'+inner+'</div>'+(reason?'<div class="reason">'+reason+'</div>':'')+'</div>';
 }
+// 특허 업데이트 파일명: CP00041330_스마트아진_patent / CP00041330_스마트아진_WordCloud
+function patentBaseName(c){
+  var nm=String(c.name||'').replace(/\(주\)|㈜|\(유\)|\(사\)|주식회사|유한회사|유한책임회사|농업회사법인|사단법인|재단법인/g,'').replace(/\s+/g,' ').trim();
+  var cp=(c.cp&&c.cp!=='CP미정')?c.cp:'';
+  return cp ? cp+'_'+nm : '';
+}
+function patentFilesHtml(c){
+  var base=patentBaseName(c);
+  if(!base) return '<span style="color:var(--warn)">⚠ CORP_ID 미입력 — 맨 위 입력칸에 넣으면 파일명이 만들어집니다</span>';
+  return ['patent','WordCloud'].map(function(k){
+    var v=base+'_'+k;
+    return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><code style="font-size:13px;background:var(--line2);padding:3px 8px;border-radius:5px;user-select:all">'+v+'</code>'+
+      '<button class="sm ghost" data-copy="'+esc(v)+'" onclick="cpBtn(this)">복사</button></div>';
+  }).join('');
+}
 function esc(s){s=s||''; s=s.split('&').join('&amp;'); s=s.split('"').join('&quot;'); s=s.split("'").join('&#39;'); return s;}
 function readonlyVal(val, copyLabel){
   if(!val) return '<span style="color:var(--sub)">—</span>';
@@ -1304,6 +1319,10 @@ function renderDetail(){
   h+=field('12','투자이력',invConf, invInner,
     '신주 투자만 · 출처는 보도자료 또는 홈페이지 연혁 · TIPS 등 지원사업은 담지 않음 · 연혁 출처는 금액·투자사가 비어 있을 수 있으니 기사로 한 번 더 확인 · ⚠ 표시 건은 등록 전 팀 확인');
 
+  // 13. 특허 파일명 — 특허 데이터 업데이트 때 올리는 두 파일 이름 (CORP_ID_기업명_patent / _WordCloud)
+  h+=field('13','특허 파일명', cpVal?'ok':'idle', '<div id="patfiles">'+patentFilesHtml(c)+'</div>',
+    '특허 데이터 업데이트 파일은 이 이름으로 저장해 올림 · 기업명은 (주)·주식회사 등을 뺀 이름 · CORP_ID를 바꾸면 자동으로 다시 만들어짐');
+
   $('#cohead').innerHTML=head;
   $('#detail').innerHTML=h;
   // 이미 로드된 로고는 다시 받지 않고 저장된 썸네일을 그대로 사용
@@ -1439,6 +1458,8 @@ window.updCp=(i,v)=>{
   if(b){ b.className='badge '+(has?'b-ok':'b-idle'); b.textContent=has?('입력됨 · '+companies[i].cp):'미입력'; }
   var w=document.getElementById('cpwarn');
   if(w){ w.style.display=has?'none':'inline'; }
+  var pf=document.getElementById('patfiles');
+  if(pf){ pf.innerHTML=patentFilesHtml(companies[i]); }
 };
 
 // JSON 파일 열기 / 드래그&드랍 (여러 파일이면 자동으로 합쳐서 로드)
@@ -1552,6 +1573,17 @@ var RESEARCH_SKILL = "# 혁신의숲 기업 등록 — 1차 조사\n\n혁신의�
     var d=$('#hdesc'); if(d) d.after(el);
   }
   $('#main').scrollTop=0;
+})();
+</script>
+<!-- 맨 위로: 본문(#main)을 조금이라도 내리면 오른쪽 아래에 떠서 따라다님 -->
+<button id="totop" type="button" title="맨 위로" aria-label="맨 위로"
+  style="position:fixed;right:28px;bottom:28px;z-index:50;width:46px;height:46px;border-radius:50%;border:none;background:var(--navy);color:#fff;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(29,32,50,.25);display:none;align-items:center;justify-content:center;line-height:1"
+  onclick="document.getElementById('main').scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+(function(){
+  var m=document.getElementById('main'), b=document.getElementById('totop');
+  function upd(){ b.style.display = m.scrollTop>200 ? 'flex' : 'none'; }
+  m.addEventListener('scroll', upd, {passive:true}); upd();
 })();
 </script>
 </body>
