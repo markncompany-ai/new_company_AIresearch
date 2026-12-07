@@ -656,6 +656,30 @@ function normSvc(s){
   return o;
 }
 
+// 시트에서 복사한 여러 칸(줄바꿈·탭으로 구분, 필요하면 "..." 로 감싸짐)을 칸 목록으로 나눈 뒤
+// 칸마다 JSON으로 읽어 기업 배열 하나로 합친다. 하나라도 읽지 못하면 null.
+function parseSheetCells(raw){
+  var cells=[], cur='', q=false, i=0, s=raw.replace(/\r\n?/g,'\n');
+  for(; i<s.length; i++){
+    var ch=s[i];
+    if(q){
+      if(ch==='"'){ if(s[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+      else cur+=ch;
+    } else if(ch==='"' && cur.trim()===''){ q=true; cur=''; }
+    else if(ch==='\n' || ch==='\t'){ cells.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  cells.push(cur);
+  cells = cells.map(function(c){ return c.trim(); }).filter(Boolean);
+  if(cells.length<1) return null;
+  var out=[];
+  for(var k=0;k<cells.length;k++){
+    try{ var d=JSON.parse(cells[k]); out=out.concat(Array.isArray(d)?d:[d]); }
+    catch(e){ return null; }
+  }
+  return out.length ? out : null;
+}
+
 function parse(){
   var raw = $('#input').value.trim();
   if(!raw) return [];
@@ -664,8 +688,14 @@ function parse(){
     arr = JSON.parse(raw);
     if(!Array.isArray(arr)) arr = [arr];
   } catch(e){
-    alert('데이터 형식이 올바르지 않습니다(JSON). Claude가 준 데이터를 그대로 붙여넣어 주세요.\n\n오류: '+e.message);
-    return null;
+    // 시트에서 F열 여러 칸을 한꺼번에 복사한 경우: 칸마다 [ {...} ] 가 줄바꿈으로 이어져 오고,
+    // 큰따옴표가 든 칸은 "..." 로 감싸지고 안의 " 는 "" 로 두 번 적혀 온다. 칸별로 풀어 합친다.
+    var multi = parseSheetCells(raw);
+    if(multi){ arr = multi; }
+    else {
+      alert('데이터 형식이 올바르지 않습니다(JSON). Claude가 준 데이터나 시트 F열을 그대로 붙여넣어 주세요.\n\n오류: '+e.message);
+      return null;
+    }
   }
   return arr.map(function(o,i){
     var refIntro = o.refIntro || o.ref || '';
