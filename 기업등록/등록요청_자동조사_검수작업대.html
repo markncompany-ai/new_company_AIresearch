@@ -144,18 +144,16 @@
 
   /* ── 항목 카드 ── */
   .field{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px 14px 20px;margin-bottom:12px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-  .field::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#d1d5db}
-  .field.f-ok::before{background:var(--ok)}
-  .field.f-warn::before{background:#f59e0b}
-  .field.f-err::before{background:var(--err)}
-  .field.f-idle::before{background:#d1d5db}
+  /* 띠 색 없음: 확실한 항목은 흰 카드, 확인이 필요한 항목만 회색 카드로 구분 */
+  .field.f-warn,.field.f-err{background:#f1f2f4;border-color:#d9dce1}
+  .field.f-warn .fval textarea,.field.f-err .fval textarea,.field.f-warn .fval input[type=text],.field.f-err .fval input[type=text]{background:#fff}
   .fh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
   .fh .num{font-size:11px;color:var(--sub);font-weight:800;background:var(--line2);border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .fh .ttl{font-weight:800;font-size:14px;letter-spacing:-.01em}
-  .fh .badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;margin-left:auto;letter-spacing:.01em}
+  .fh .badge{font-size:12px;font-weight:800;padding:3px 10px;border-radius:6px;letter-spacing:.01em;white-space:nowrap}
   .badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
-  .b-ok{background:var(--okbg);color:var(--ok)} .b-warn{background:var(--warnbg);color:var(--warn)}
-  .b-err{background:var(--errbg);color:var(--err)} .b-idle{background:var(--line2);color:var(--sub)}
+  .b-ok{background:transparent;color:var(--sub);border:1px solid var(--line)} .b-warn{background:#d97706;color:#fff}
+  .b-err{background:#dc2626;color:#fff} .b-idle{background:var(--line2);color:var(--sub)}
   .fval{font-size:14px;word-break:break-word}
   .fval a{color:var(--accent);text-decoration:none;font-weight:600} .fval a:hover{text-decoration:underline}
   .fval textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.6;resize:vertical;margin-top:4px;background:#fbfbfc}
@@ -995,8 +993,8 @@ window.setAddbar=function(collapsed){
 window.toggleAddbar=function(){ var ab=$('#addbar'); setAddbar(!(ab&&ab.classList.contains('collapsed'))); };
 
 function field(num,title,conf,inner,reason){
-  return '<div class="field f-'+conf+'"><div class="fh"><span class="num">'+num+'</span><span class="ttl">'+title+'</span>'+
-    '<span class="badge b-'+conf+'" style="margin-left:8px">'+({ok:'확실',warn:'확인권장',err:'확인필요',idle:'미확보'}[conf])+'</span></div>'+
+  return '<div class="field f-'+conf+'"><div class="fh"><span class="num">'+num+'</span>'+
+    '<span class="badge b-'+conf+'">'+({ok:'확실',warn:'확인권장',err:'확인필요',idle:'미확보'}[conf])+'</span><span class="ttl">'+title+'</span></div>'+
     '<div class="fval">'+inner+'</div>'+(reason?'<div class="reason">'+reason+'</div>':'')+'</div>';
 }
 // 특허 업데이트 파일명: CP00041330_스마트아진_patent / CP00041330_스마트아진_WordCloud
@@ -1095,7 +1093,7 @@ function renderDetail(){
 
   // 0. 조사자 검수 노트 (JSON의 notes 배열 — 대표자 불일치, 동명회사 제외 이력 등)
   if(c.notes && c.notes.length){
-    h+='<div class="field f-warn" style="background:var(--warnbg)"><div class="fh"><span class="ttl" style="color:var(--warn)">⚠ 검수 포인트 ('+c.notes.length+')</span></div>'+
+    h+='<div class="field f-warn"><div class="fh"><span class="ttl" style="color:var(--warn)">⚠ 검수 포인트 ('+c.notes.length+')</span></div>'+
       '<div class="fval"><ul style="margin:4px 0 0 18px;padding:0">'+
       c.notes.map(function(n){return '<li style="margin:3px 0;font-size:13px">'+n+'</li>';}).join('')+
       '</ul></div><div class="reason">조사 단계에서 발견된 주의사항 — 등록 전 반드시 확인</div></div>';
@@ -1132,16 +1130,14 @@ function renderDetail(){
   var ceoBadge = hasCeo ? '<span class="badge b-ok">대표자 확실</span>' : '<span class="badge b-idle">대표자 미확보</span>';
   var snsBadge = hasSns ? '<span class="badge b-warn">SNS 확인권장</span>' : '<span class="badge b-idle">SNS 미확보</span>';
   var repBorder = hasCeo ? (hasSns?'f-warn':'f-ok') : 'f-idle';
-  var repField = '<div class="field '+repBorder+'"><div class="fh"><span class="num">7</span><span class="ttl">대표자 · SNS</span>'+
-    '<span style="margin-left:8px">'+ceoBadge+' '+snsBadge+'</span></div>'+
+  var repField = '<div class="field '+repBorder+'"><div class="fh"><span class="num">7</span>'+ceoBadge+snsBadge+'<span class="ttl">대표자 · SNS</span></div>'+
     '<div class="fval">'+repInner+'</div>'+
     '<div class="reason">대표자와 SNS는 각각 확보 상태 표시 · 이름은 국문만 · ⚠ SNS는 동명이인 위험, 본인 확인 후 등록</div></div>';
 
   // 참고 소개
-  h+='<div class="field" style="border-left:3px solid #5e6075;background:#f5f6fb">'+
-    '<div class="fh"><span class="num" style="background:#5e6075;color:#fff">참고</span>'+
-    '<span class="ttl">기업소개 (Claude 조사 결과)</span>'+
-    '<span class="badge" style="margin-left:8px;background:#dddff7;color:#1d2032">참고자료</span></div>'+
+  h+='<div class="field">'+
+    '<div class="fh"><span class="num">참고</span><span class="badge b-idle">참고자료</span>'+
+    '<span class="ttl">기업소개 (Claude 조사 결과)</span></div>'+
     '<div class="fval"><div style="font-size:13px;color:#3a3a3a;line-height:1.65">'+
     (c.refIntro||'<span style="color:var(--sub)">참고 소개 없음</span>')+'</div></div>'+
     '<div class="reason">수정 대상 아님 · 기업 이해용 · 아래 2·5·6번(양식소개·카테고리·키워드)이 이 내용 기반으로 생성됨</div></div>';
