@@ -862,6 +862,40 @@ function holdCompany(c){
   if(c && !isDone(c)){ HELD=c; sheetSignal(c,'검수 중'); }
 }
 window.addEventListener('pagehide', releaseHeld);
+// ── 다시 조사 요청 — 요청 기업명이 틀려 조사가 엉뚱하거나 비었을 때, 맞는 기업명으로 다시 조사해 달라고 시트에 알린다 ──
+var RQ_KEY='om_reresearch_v1';
+function loadRq(){ try{ return JSON.parse(localStorage.getItem(RQ_KEY)||'{}'); }catch(e){ return {}; } }
+function reResearchBox(c){
+  var cp=(c.cp&&c.cp!=='CP미정')?c.cp:'';
+  var rq=cp?loadRq()[cp]:null;
+  var body;
+  if(!cp) body='<span style="color:var(--sub)">CORP_ID가 있어야 요청할 수 있습니다.</span>';
+  else if(!omReady()) body='<span style="color:var(--sub)">시트를 연결해야 요청할 수 있습니다 (오른쪽 위 [시트 연결하기]).</span>';
+  else body=
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
+    '<input id="rqname" type="text" placeholder="맞는 기업명 (예: 넥스인테크놀로지)" maxlength="60" value="'+esc(rq?rq.name:'')+'" style="flex:1;min-width:220px;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px">'+
+    '<button class="sm" onclick="askReResearch('+active+')">이 이름으로 다시 조사</button></div>'+
+    (rq?'<div id="rqstate" style="margin-top:6px;font-size:12px;color:var(--brand);font-weight:600">✓ '+esc(rq.at)+' 요청함 — ‘'+esc(rq.name)+'’. 매시 27분 자동조사가 다시 조사합니다. 시트 E열이 ‘완료’로 바뀌면 F열을 다시 복사해 붙여넣으세요.</div>':'<div id="rqstate"></div>');
+  return '<div class="field"><div class="fh"><span class="ttl">기업명이 틀렸나요?</span></div><div class="fval">'+body+'</div>'+
+    '<div class="reason">요청자가 기업명을 잘못 적어 조사가 비었거나 엉뚱한 회사가 나왔을 때 — 사업자번호·대표자로 맞는 기업명을 확인한 뒤 요청하세요</div></div>';
+}
+window.askReResearch=function(i){
+  var c=companies[i]; if(!c) return;
+  var cp=(c.cp&&c.cp!=='CP미정')?c.cp:''; var cfg=omCfg();
+  var inp=document.getElementById('rqname'); var name=(inp&&inp.value||'').trim();
+  if(!cp||!cfg.url||!cfg.name) return;
+  if(!name){ alert('맞는 기업명을 입력하세요.'); if(inp) inp.focus(); return; }
+  if(!confirm('‘'+name+'’(으)로 다시 조사를 요청할까요?\n\n'+cp+' 행의 조사 결과가 다음 정시(매시 27분)에 새 조사로 덮어써집니다.')) return;
+  fetch(cfg.url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({cp:cp,action:'재조사',name:name,owner:cfg.name})})
+  .then(function(){
+    var m=loadRq(); var d=new Date();
+    m[cp]={name:name, at:(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+    try{ localStorage.setItem(RQ_KEY, JSON.stringify(m)); }catch(e){}
+    renderDetail();
+  })
+  .catch(function(){ alert('요청을 보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); });
+};
 function renderOmBar(){
   var cfg=omCfg(), el=document.getElementById('ombar'); if(!el) return;
   el.innerHTML = (cfg.url&&cfg.name)
@@ -1066,6 +1100,9 @@ function renderDetail(){
       c.notes.map(function(n){return '<li style="margin:3px 0;font-size:13px">'+n+'</li>';}).join('')+
       '</ul></div><div class="reason">조사 단계에서 발견된 주의사항 — 등록 전 반드시 확인</div></div>';
   }
+
+  // 기업명이 틀린 요청 → 맞는 이름으로 다시 조사 요청 (시트 E열 '재조사 요청: 이름' → 매시 27분 자동조사가 처리)
+  h+=reResearchBox(c);
 
   // 1. 사업자등록번호 (복사전용) — 어드민 입력 순서에 맞춰 정렬
   h+=field('1','사업자등록번호',c.bizno?'ok':'idle',
