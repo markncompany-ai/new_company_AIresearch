@@ -147,6 +147,20 @@
   /* 띠 색 없음: 확실한 항목은 흰 카드, 확인이 필요한 항목만 회색 카드로 구분 */
   .field.f-warn,.field.f-err{background:#f1f2f4;border-color:#d9dce1}
   .field.f-warn .fval textarea,.field.f-err .fval textarea,.field.f-warn .fval input[type=text],.field.f-err .fval input[type=text]{background:#fff}
+  /* 기업명이 틀렸나요? — 검수 항목과 성격이 달라 진한 회색으로 구분 */
+  .field.f-rq{background:#3f4450;border-color:#3f4450;color:#fff}
+  .field.f-rq .ttl{color:#fff}
+  .field.f-rq summary{cursor:pointer;list-style:none;margin-bottom:0;user-select:none}
+  .field.f-rq summary::-webkit-details-marker{display:none}
+  .field.f-rq summary::before{content:"▸";color:#c9cdd4;font-size:12px;width:12px}
+  .field.f-rq[open] summary::before{content:"▾"}
+  .field.f-rq[open] summary{margin-bottom:10px}
+  .field.f-rq .rq-hint{font-size:12px;color:#c9cdd4;font-weight:500}
+  .field.f-rq:not([open]){padding-top:10px;padding-bottom:10px}
+  .field.f-rq .reason{color:#c9cdd4;border-top-color:#5a606c}
+  .field.f-rq .fval span{color:#c9cdd4 !important}
+  .field.f-rq #rqstate{color:#fde68a !important}
+  .field.f-rq button.sm{background:#fff;color:#1f2329;border-color:#fff}
   .fh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
   .fh .num{font-size:11px;color:var(--sub);font-weight:800;background:var(--line2);border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .fh .ttl{font-weight:800;font-size:14px;letter-spacing:-.01em}
@@ -874,8 +888,10 @@ function reResearchBox(c){
     '<input id="rqname" type="text" placeholder="맞는 기업명 (예: 넥스인테크놀로지)" maxlength="60" value="'+esc(rq?rq.name:'')+'" style="flex:1;min-width:220px;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px">'+
     '<button class="sm" onclick="askReResearch('+active+')">이 이름으로 다시 조사</button></div>'+
     (rq?'<div id="rqstate" style="margin-top:6px;font-size:12px;color:var(--brand);font-weight:600">✓ '+esc(rq.at)+' 요청함 — ‘'+esc(rq.name)+'’. 매시 27분 자동조사가 다시 조사합니다. 시트 E열이 ‘완료’로 바뀌면 F열을 다시 복사해 붙여넣으세요.</div>':'<div id="rqstate"></div>');
-  return '<div class="field"><div class="fh"><span class="ttl">기업명이 틀렸나요?</span></div><div class="fval">'+body+'</div>'+
-    '<div class="reason">요청자가 기업명을 잘못 적어 조사가 비었거나 엉뚱한 회사가 나왔을 때 — 사업자번호·대표자로 맞는 기업명을 확인한 뒤 요청하세요</div></div>';
+  // 기본은 접어 두고, 기업명이 이상할 때만 펼쳐서 쓴다. 이미 요청한 기업은 상태가 보이게 펼쳐 둔다.
+  return '<details class="field f-rq"'+(rq?' open':'')+'><summary class="fh"><span class="ttl">기업명이 틀렸나요?</span>'+
+    '<span class="rq-hint">기업명이 이상할 때만 펼쳐서 다시 조사를 요청하세요</span></summary><div class="fval">'+body+'</div>'+
+    '<div class="reason">요청자가 기업명을 잘못 적어 조사가 비었거나 엉뚱한 회사가 나왔을 때 — 사업자번호·대표자로 맞는 기업명을 확인한 뒤 요청하세요</div></details>';
 }
 window.askReResearch=function(i){
   var c=companies[i]; if(!c) return;
