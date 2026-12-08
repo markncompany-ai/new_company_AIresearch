@@ -937,7 +937,19 @@ document.addEventListener('DOMContentLoaded', renderOmBar);
 window.toggleDone=function(i){
   var c=companies[i]; if(!c) return;
   var k=doneKey(c);
-  if(DONE[k]){ delete DONE[k]; saveDone(DONE); renderList(); renderDetail(); return; }
+  if(DONE[k]){
+    delete DONE[k]; saveDone(DONE);
+    // 시트도 '검수 완료' → '검수 중'으로 되돌린다(이미 '노출 확인'이면 시트 쪽에서 그대로 둔다)
+    var ucp=(c.cp&&c.cp!=='CP미정')?c.cp:'';
+    if(ucp && omReady()){
+      var ucfg=omCfg();
+      fetch(ucfg.url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({cp:ucp,action:'완료취소',owner:ucfg.name})}).catch(function(){});
+      delete SIGNALED[ucp+'|검수 완료']; delete SIGNALED[ucp+'|검수 중']; delete SIGNALED[ucp+'|대기'];
+      HELD=c;
+    }
+    renderList(); renderDetail(); return;
+  }
   // 시트에 연결돼 있지 않으면 완료 기록이 시트(I·J열)에 남지 않으므로 먼저 연결을 받는다
   if(!omReady() && confirm('시트에 연결돼 있지 않아 완료 기록이 시트에 남지 않습니다.\n지금 연결할까요? (취소하면 이 브라우저에만 완료 표시)')){
     if(!omSetup()) return;
